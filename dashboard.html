@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>AI Phishing Dashboard</title>
+
+<style>
+body{
+  margin:0;
+  font-family:Arial;
+  background:#020617;
+  color:white;
+  display:flex;
+}
+
+/* SIDEBAR */
+.sidebar{
+  width:220px;
+  background:#020617;
+  border-right:1px solid #0f172a;
+  height:100vh;
+  padding:20px;
+}
+
+.logo{
+  font-size:18px;
+  font-weight:bold;
+  margin-bottom:30px;
+}
+
+.avatar{
+  width:60px;
+  height:60px;
+  border-radius:50%;
+  background:#22c55e;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:22px;
+  margin-bottom:10px;
+}
+
+.username{
+  font-size:14px;
+  color:#94a3b8;
+}
+
+.logout{
+  margin-top:20px;
+  padding:10px;
+  width:100%;
+  background:#ef4444;
+  border:none;
+  border-radius:8px;
+  color:white;
+  cursor:pointer;
+}
+
+/* MAIN */
+.main{
+  flex:1;
+  padding:40px;
+}
+
+textarea{
+  width:100%;
+  height:140px;
+  padding:15px;
+  border-radius:10px;
+  background:#0f172a;
+  color:white;
+  border:none;
+}
+
+button.scan{
+  margin-top:15px;
+  padding:12px 30px;
+  border:none;
+  border-radius:10px;
+  background:#22c55e;
+  color:white;
+  font-size:16px;
+  cursor:pointer;
+}
+
+/* meter */
+.meter{
+  height:20px;
+  background:#1e293b;
+  border-radius:10px;
+  margin-top:20px;
+  overflow:hidden;
+}
+
+.fill{
+  height:100%;
+  width:0%;
+  background:green;
+}
+
+.result{
+  margin-top:15px;
+  font-size:22px;
+}
+
+/* AI PANEL */
+.aiPanel{
+  margin-top:25px;
+  background:#0f172a;
+  padding:20px;
+  border-radius:12px;
+  border:1px solid #1e293b;
+}
+
+.aiHeader{
+  font-weight:bold;
+  margin-bottom:10px;
+  color:#22c55e;
+}
+
+.aiText{
+  color:#94a3b8;
+  line-height:1.5;
+}
+
+/* HISTORY */
+.history{
+  margin-top:40px;
+}
+
+.item{
+  background:#0f172a;
+  padding:12px;
+  margin-top:10px;
+  border-radius:8px;
+  font-size:12px;
+}
+</style>
+</head>
+
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="logo">🛡️ Phishing AI</div>
+
+  <div class="avatar" id="avatar"></div>
+  <div class="username" id="username"></div>
+
+  <button class="logout" onclick="logout()">Logout</button>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+<h1>AI Phishing Detection System</h1>
+<p style="color:#94a3b8;">Analyze emails & URLs for phishing threats</p>
+
+<textarea id="inputText" placeholder="Paste email or URL here..."></textarea>
+<br>
+<button class="scan" onclick="scan()">Scan Message</button>
+
+<div class="meter">
+  <div id="fill" class="fill"></div>
+</div>
+
+<div id="result" class="result">Awaiting scan...</div>
+
+<!-- AI ANALYSIS PANEL -->
+<div class="aiPanel">
+  <div class="aiHeader">🤖 AI Analysis</div>
+  <div id="aiText" class="aiText">
+    AI analysis will appear here after scanning.
+  </div>
+</div>
+
+<!-- HISTORY -->
+<div class="history">
+<h3>Recent Scans</h3>
+<div id="historyBox"></div>
+</div>
+
+</div>
+
+<script>
+if(!localStorage.getItem("logged")){
+  window.location="login.html";
+}
+
+/* user avatar */
+const user=localStorage.getItem("user")||"A";
+document.getElementById("avatar").innerText=user[0].toUpperCase();
+document.getElementById("username").innerText=user;
+
+/* logout */
+function logout(){
+  localStorage.removeItem("logged");
+  window.location="login.html";
+}
+
+/* scan */
+async function scan(){
+  const text=document.getElementById("inputText").value;
+
+  const res=await fetch("http://localhost:5000/scan",{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({text})
+  });
+
+  const data=await res.json();
+
+  document.getElementById("result").innerText=data.level;
+  document.getElementById("aiText").innerText=data.aiText;
+
+  const fill=document.getElementById("fill");
+  fill.style.width=data.score+"%";
+
+  if(data.score>60) fill.style.background="red";
+  else if(data.score>30) fill.style.background="orange";
+  else fill.style.background="green";
+
+  loadHistory();
+}
+
+/* history */
+async function loadHistory(){
+  const res=await fetch("http://localhost:5000/history");
+  const data=await res.json();
+
+  const box=document.getElementById("historyBox");
+  box.innerHTML="";
+
+  data.forEach(item=>{
+    box.innerHTML+=`
+      <div class="item">
+        <b>${item.level}</b><br>
+        score: ${item.score}<br>
+        ${item.time}
+      </div>
+    `;
+  });
+}
+
+loadHistory();
+</script>
+
+</body>
+</html>
